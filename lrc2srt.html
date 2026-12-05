@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LRC → SRT 歌词转换器</title>
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAByElEQVR4nO2bzW0DIRCFHyhF2IfU4kaSDhK5lsjuwG4ktfiQdJGciIhZ8zswDPBurFntvG8HGJBXIUFvL18/Kf05db7uVUy/YCdJph/JB0P7bhzBPOD3sUlmFONbus8GJwNGNg+4/rTvx1Fl+/TOATPoD8Asb9/I+FV2Y0atIcAdALf0zOkPAE/cAZwuu3/t99fvps/vbgicLjsHSk11B8CoFYRuAQBtsqFrAEY1IYgAANTLBjEAjKhBiANgRAVBLACAJhvYC6ESURRNIgFQVotiANQqkbsHUHtv0C2AVpui7gCEjH88fzrXjrdD9vNELYNb5n3XYyQGQMhkLgQRAGLN5UAQAaCmqkyCvvK09ZFXSKQAYupy0ycFxPF2iErvnNWAbAikbkpS+4fM5S6FJAByd2RUEErqgOIh0PIEFygzu6WiDGhtvoamXwYXAO4AuLUAlNzcW1WXo+IMkA5BUf0/IGdJ7AEe2RyQaqYH8wBhBtiStBusAkCS1jLIHQC3FgDuALi1AHAHwK0FIPbrqlG1MoA7AG5pIP4jw9F0vu6VthucwbSW8buGgN2YJQtsn04GjA7h3p/X7EhnBY9erHcOGCUbfD5+AU1Qk/UM/5UUAAAAAElFTkSuQmCC">
+<link rel="shortcut icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAByElEQVR4nO2bzW0DIRCFHyhF2IfU4kaSDhK5lsjuwG4G4ktfiQdJGciIhZ8zswDPBurFntvG8HGJBXIUFvL18/Kf05db7uVUy/YCdJph/JB0P7bhzBPOD3sUlmFONbus8GJwNGNg+4/rTvx1Fl+/TOATPoD8Asb9/I+FV2Y0atIcAdALf0zOkPAE/cAZwuu3/t99fvps/vbgicLjsHSk11B8CoFYRuAQBtsqFrAEY1IYgAANTLBjEAjKhBiANgRAVBLACAJhvYC6ESURRNIgFQVotiANQqkbsHUHtv0C2AVpui7gCEjH88fzrXjrdD9vNELYNb5n3XYyQGQMhkLgQRAGLN5UAQAaCmqkyCvvK09ZFXSKQAYupy0ycFxPF2iErvnNWAbAikbkpS+4fM5S6FJAByd2RUEErqgOIh0PIEFygzu6WiDGhtvoamXwYXAO4AuLUAlNzcW1WXo+IMkA5BUf0/IGdJ7AEe2RyQaqYH8wBhBtiStBusAkCS1jLIHQC3FgDuALi1AHAHwK0FIPbrqlG1MoA7AG5pIP4jw9F0vu6VthucwbSW8buGgN2YJQtsn04GjA7h3p/X7EhnBY9erHcOGCUbfD5+AU1Qk/UM/5UUAAAAAElFTkSuQmCC">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #12121a;
+    --bg-card: #1a1a26;
+    --bg-input: #111118;
+    --border: #2a2a3a;
+    --border-focus: #6c5ce7;
+    --text-primary: #e8e8f0;
+    --text-secondary: #a0a0b8;
+    --text-muted: #606078;
+    --accent: #6c5ce7;
+    --accent-light: #a29bfe;
+    --accent-glow: rgba(108, 92, 231, 0.3);
+    --success: #00cec9;
+    --gradient: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 50%, #fd79a8 100%);
+    --gradient-subtle: linear-gradient(135deg, rgba(108,92,231,0.08) 0%, rgba(162,155,254,0.04) 100%);
+  }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* 背景动画 */
+  .bg-animation {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: -1;
+    overflow: hidden;
+  }
+  .bg-animation::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    top: -200px; right: -100px;
+    animation: float1 20s ease-in-out infinite;
+  }
+  .bg-animation::after {
+    content: '';
+    position: absolute;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(253,121,168,0.08) 0%, transparent 70%);
+    bottom: -150px; left: -100px;
+    animation: float2 25s ease-in-out infinite;
+  }
+  @keyframes float1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-50px, 80px) scale(1.2); }
+  }
+  @keyframes float2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(60px, -60px) scale(1.15); }
+  }
+
+  /* 网格背景 */
+  .grid-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgba(42,42,58,0.3) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(42,42,58,0.3) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 80%);
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* 头部 */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeInUp 0.8s ease;
+  }
+  .header-icon {
+    width: 64px; height: 64px;
+    margin: 0 auto 20px;
+    background: var(--gradient);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    box-shadow: 0 8px 32px var(--accent-glow);
+  }
+  .header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 10px;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p {
+    color: var(--text-secondary);
+    font-size: 1rem;
+  }
+
+  /* 卡片 */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 24px;
+    backdrop-filter: blur(10px);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .card:hover {
+    border-color: var(--border-focus);
+  }
+
+  .card-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card-label .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+  .card-label h3 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* 文本域 */
+  textarea {
+    width: 100%;
+    min-height: 240px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    color: var(--text-primary);
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.88rem;
+    line-height: 1.8;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  textarea::placeholder {
+    color: var(--text-muted);
+  }
+  textarea:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  /* 按钮 */
+  .btn-group {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 8px 0 32px;
+    justify-content: center;
+  }
+
+  /* 高级选项 */
+  .options-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 18px;
+  }
+  .option-item label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .option-control {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .option-control input[type="number"] {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    width: 100%;
+  }
+  .option-control input[type="number"]:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .option-hint {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .options-note {
+    background: var(--gradient-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .btn {
+    padding: 14px 36px;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary {
+    background: var(--gradient);
+    color: #fff;
+    box-shadow: 0 4px 20px var(--accent-glow);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--accent-glow);
+  }
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent-light);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  /* 输出区域 */
+  .output-wrapper {
+    position: relative;
+  }
+  /* 输出工具栏 */
+  .output-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .output-toolbar .filename-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .output-toolbar .filename-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .toolbar-actions .copy-btn,
+  .toolbar-actions .export-btn {
+    position: static;
+    top: auto;
+    right: auto;
+    padding: 9px 20px;
+    font-size: 0.82rem;
+    z-index: auto;
+  }
+  .toolbar-actions .export-btn.copied,
+  .toolbar-actions .export-btn:hover { /* keep hover from btn */ }
+  .copy-btn.copied {
+    background: var(--success) !important;
+    border-color: var(--success) !important;
+    color: #042a29 !important;
+  }
+
+  /* 统计信息 */
+  .stats {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+  .stat-item .stat-value {
+    color: var(--accent-light);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  /* 错误提示 */
+  .error-box {
+    background: rgba(255, 71, 87, 0.08);
+    border: 1px solid rgba(255, 71, 87, 0.3);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: #ff6b81;
+    font-size: 0.85rem;
+    margin-top: 14px;
+    display: none;
+  }
+  .error-box.show {
+    display: block;
+    animation: shake 0.4s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* 成功动画 */
+  .success-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--success);
+    color: #042a29;
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 30px rgba(0,206,201,0.3);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .success-toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 示例链接 */
+  .example-link {
+    text-align: center;
+    margin-top: 12px;
+  }
+  .example-link a {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+  .example-link a:hover {
+    color: var(--accent-light);
+  }
+
+  /* 格式说明 */
+  .format-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  .format-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .format-box h4 {
+    font-size: 0.78rem;
+    color: var(--accent-light);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .format-box pre {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    line-height: 1.7;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    white-space: pre-wrap;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card { animation: fadeInUp 0.6s ease both; }
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.2s; }
+
+  /* 导出按钮（沿用 .btn 基础样式，仅作补充） */
+  .export-btn { }
+
+  .filename-input {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 12px;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    outline: none;
+    width: 180px;
+    transition: border-color 0.3s;
+  }
+  .filename-input:focus { border-color: var(--border-focus); }
+
+  @media (max-width: 768px) {
+    .header h1 { font-size: 1.6rem; }
+    .format-info { grid-template-columns: 1fr; }
+    .options-row { grid-template-columns: 1fr; gap: 16px; }
+    .container { padding: 24px 16px 60px; }
+    .btn { padding: 12px 24px; font-size: 0.88rem; }
+    .output-toolbar { flex-direction: column; align-items: stretch; }
+    .toolbar-actions { justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-animation"></div>
+<div class="grid-bg"></div>
+
+<div class="success-toast" id="toast">
+  ✅ 已成功复制到剪贴板
+</div>
+
+<div class="container">
+  <!-- 头部 -->
+  <div class="header">
+    <div class="header-icon">🎵</div>
+    <h1>LRC → SRT 歌词转换器</h1>
+    <p>将 LRC 格式歌词一键转换为可复制的 SRT 字幕格式</p>
+  </div>
+
+  <!-- 格式说明 -->
+  <div class="format-info">
+    <div class="format-box">
+      <h4>📥 LRC 输入格式</h4>
+      <pre>[00:12.34]这是第一行歌词
+[00:15.67]这是第二行歌词
+[mm:ss.xx]歌词内容</pre>
+    </div>
+    <div class="format-box">
+      <h4>📤 SRT 输出格式</h4>
+      <pre>1
+00:00:16,490 --> 00:00:21,520
+感受停在我发端的指尖
+
+2
+00:00:21,570 --> 00:00:29,830
+如何瞬间冻结时间</pre>
+    </div>
+  </div>
+
+  <!-- 输入区域 -->
+  <div class="card">
+    <div class="card-label">
+      <span class="dot"></span>
+      <h3>LRC 歌词输入</h3>
+    </div>
+    <textarea id="lrcInput" placeholder="在此粘贴你的 LRC 歌词...
+
+例如：
+[00:00.00]Artist - Song Name
+[00:01.00]Album: XX
+[00:12.34]这是第一行歌词
+[00:15.67]这是第二行歌词
+[00:18.00]第三行歌词"></textarea>
+    <div class="error-box" id="errorBox"></div>
+    <div class="example-link">
+      <a onclick="loadExample()">📋 加载示例歌词</a>
+    </div>
+  </div>
+
+  <!-- 高级选项 -->
+  <div class="card" id="advCard">
+    <div class="card-label">
+      <span class="dot"></span>
+      <h3>⚙️ 转换参数</h3>
+    </div>
+    <div class="options-row">
+      <div class="option-item">
+        <label for="offsetInput">句尾提前量（毫秒）</label>
+        <div class="option-control">
+          <input type="number" id="offsetInput" value="50" min="0" max="500" step="10">
+          <span class="option-hint">每句结束时间 = 下一句开始 − 此值</span>
+        </div>
+      </div>
+      <div class="option-item">
+        <label for="minDurInput">最短持续时间（毫秒）</label>
+        <div class="option-control">
+          <input type="number" id="minDurInput" value="150" min="0" max="5000" step="10">
+          <span class="option-hint">防止提前后单句过短</span>
+        </div>
+      </div>
+    </div>
+    <div class="options-note">
+      💡 说明：为避免字幕「首尾紧贴」显得机械，每条字幕的结束时间会相对下一句的开始时间适当提前。
+      提前后若持续时间小于「最短持续时间」，则自动取最短时长，保证可读性。
+    </div>
+  </div>
+
+  <!-- 按钮 -->
+  <div class="btn-group">
+    <button class="btn btn-primary" id="convertBtn" onclick="convert()">
+      ✨ 转换为 SRT
+    </button>
+    <button class="btn btn-secondary" onclick="clearAll()">
+      🗑️ 清空
+    </button>
+  </div>
+
+  <!-- 输出区域 -->
+  <div class="card" id="outputCard" style="display:none;">
+    <div class="card-label">
+      <span class="dot"></span>
+      <h3>SRT 输出结果</h3>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="output-toolbar">
+      <div class="filename-group">
+        <span class="filename-label">文件名</span>
+        <input type="text" class="filename-input" id="filenameInput" value="output.srt" title="导出文件名">
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn btn-primary copy-btn" id="copyBtn" onclick="copyOutput()">
+          📋 复制
+        </button>
+        <button class="btn btn-secondary export-btn" id="exportBtn" onclick="exportSrt()" title="下载为 .srt 文件">
+          💾 导出 SRT
+        </button>
+      </div>
+    </div>
+    <div class="output-wrapper">
+      <textarea id="srtOutput" readonly placeholder="转换后的 SRT 内容将显示在这里..."></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+function parseLrcTime(timeStr) {
+  // 匹配 [mm:ss.xx] 或 [mm:ss.xxx] 或 [hh:mm:ss.xx]
+  const re = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/;
+  const m = timeStr.match(re);
+  if (!m) return null;
+  let h = 0, min = parseInt(m[1]), sec = parseInt(m[2]), ms = 0;
+  if (m[3]) ms = parseInt(m[3].padEnd(3, '0'));
+  // 如果 min 超过 59，说明是 hh:mm 格式
+  if (min >= 60) {
+    h = Math.floor(min / 60);
+    min = min % 60;
+  }
+  return h * 3600000 + min * 60000 + sec * 1000 + ms;
+}
+
+function formatSrtTime(ms) {
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  const milli = ms % 1000;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(milli).padStart(3,'0')}`;
+}
+
+function convert() {
+  const input = document.getElementById('lrcInput').value.trim();
+  const errorBox = document.getElementById('errorBox');
+  const outputCard = document.getElementById('outputCard');
+  const srtOutput = document.getElementById('srtOutput');
+  const stats = document.getElementById('stats');
+
+  errorBox.classList.remove('show');
+  if (!input) {
+    showError('请输入 LRC 歌词内容');
+    return;
+  }
+
+  const lines = input.split('\n');
+  const entries = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    // 匹配时间戳
+    const timeMatches = [...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
+    if (timeMatches.length === 0) continue;
+
+    // 提取歌词文本（去掉所有时间戳标签）
+    let text = line.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, '').trim();
+
+    for (const tm of timeMatches) {
+      const t = parseLrcTime(`[${tm[1]}:${tm[2]}${tm[3] ? '.' + tm[3] : ''}]`);
+      if (t !== null) {
+        entries.push({ time: t, text });
+      }
+    }
+  }
+
+  if (entries.length === 0) {
+    showError('未找到有效的 LRC 时间戳。请检查格式是否为 [mm:ss.xx]');
+    return;
+  }
+
+  // 按时间排序
+  entries.sort((a, b) => a.time - b.time);
+
+  // 读取参数
+  const leadOut = Math.max(0, parseInt(document.getElementById('offsetInput').value) || 0);
+  const minDur  = Math.max(0, parseInt(document.getElementById('minDurInput').value) || 0);
+
+  // 生成 SRT，每条的结束时间 = 下一条的开始时间 − 提前量
+  // 并保证 开始 + 最短时长 ≤ 结束（防止提前后单句过短）
+  let srt = '';
+  for (let i = 0; i < entries.length; i++) {
+    const start = entries[i].time;
+    let end;
+    if (i < entries.length - 1) {
+      // 下一句的开始时间，减去提前量
+      const nextStart = entries[i + 1].time;
+      end = nextStart - leadOut;
+      // 保护：提前后不能早于「开始 + 最短时长」
+      const minEnd = start + minDur;
+      if (end < minEnd) end = minEnd;
+      // 极端情况：若下一句本身就比本句早（重复时间戳），强制保留最短时长
+      if (end <= start) end = start + minDur;
+    } else {
+      // 最后一条：默认持续 3 秒
+      end = start + Math.max(minDur, 3000);
+    }
+    srt += `${i + 1}\n`;
+    srt += `${formatSrtTime(start)} --> ${formatSrtTime(end)}\n`;
+    srt += `${entries[i].text}\n\n`;
+  }
+
+  // 显示结果
+  srtOutput.value = srt.trim();
+  outputCard.style.display = 'block';
+  outputCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  // 统计
+  const totalDuration = entries.length > 0
+    ? formatSrtTime(entries[entries.length - 1].time)
+    : '00:00:00,000';
+  stats.innerHTML = `
+    <div class="stat-item">🎯 字幕条目 <span class="stat-value">${entries.length}</span></div>
+    <div class="stat-item">⏱️ 总时长 <span class="stat-value">${totalDuration.slice(0,8)}</span></div>
+    <div class="stat-item">📝 平均每行 <span class="stat-value">${Math.round(entries.reduce((s,e) => s + e.text.length, 0) / entries.length)}</span> 字</div>
+    <div class="stat-item">✂️ 句尾提前 <span class="stat-value">${leadOut}ms</span></div>
+  `;
+}
+
+function showError(msg) {
+  const errorBox = document.getElementById('errorBox');
+  errorBox.textContent = '⚠️ ' + msg;
+  errorBox.classList.add('show');
+}
+
+function copyOutput() {
+  const output = document.getElementById('srtOutput').value;
+  if (!output) return;
+
+  navigator.clipboard.writeText(output).then(() => {
+    showToast();
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = '✅ 已复制';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '📋 复制';
+    }, 2000);
+  }).catch(() => {
+    // fallback
+    document.getElementById('srtOutput').select();
+    document.execCommand('copy');
+    showToast();
+  });
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.textContent = '✅ 已成功复制到剪贴板';
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function clearAll() {
+  document.getElementById('lrcInput').value = '';
+  document.getElementById('srtOutput').value = '';
+  document.getElementById('outputCard').style.display = 'none';
+  document.getElementById('errorBox').classList.remove('show');
+}
+
+function showToastMsg(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function loadExample() {
+  const example = `[00:00.00]周杰伦 - 晴天
+[00:01.00]Album: 叶惠美
+[00:16.49]感受停在我发端的指尖
+[00:21.57]如何瞬间冻结时间
+[00:26.83]记住望着我坚定的双眼
+[00:31.92]也许还没看见
+[00:37.15]相信我不会改变
+[00:42.30]只见你出现在我左边
+[00:47.52]那么用力地 那么用力地 亲吻你的脸`;
+  document.getElementById('lrcInput').value = example;
+  document.getElementById('errorBox').classList.remove('show');
+}
+
+// ===== 导出 SRT 文件 =====
+function exportSrt() {
+  const output = document.getElementById('srtOutput').value;
+  if (!output) {
+    showError('请先转换生成 SRT 内容');
+    return;
+  }
+  let name = document.getElementById('filenameInput').value.trim() || 'output.srt';
+  if (!/\.srt$/i.test(name)) name += '.srt';
+
+  const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToastMsg(`💾 已导出：${name}`);
+  const btn = document.getElementById('exportBtn');
+  const old = btn.innerHTML;
+  btn.innerHTML = '✅ 已导出';
+  setTimeout(() => { btn.innerHTML = old; }, 2000);
+}
+
+// 快捷键：Ctrl+Enter 转换
+document.getElementById('lrcInput').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    convert();
+  }
+});
+</script>
+
+</body>
+</html>
