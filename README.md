@@ -2,7 +2,7 @@
 
 把 LRC 歌词一键转成可复制的 SRT 字幕格式。单文件 HTML，无外部依赖，纯前端本地运行，歌词不会上传到任何服务器。
 
-**在线使用**：https://fengyinging.github.io/lrc2srt/
+**在线使用**：https://fy2568.github.io/lrc2srt/
 
 ## 功能
 
